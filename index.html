@@ -1,0 +1,1316 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Construtor de Prompts — Editor Interativo</title>
+  <meta name="description"
+    content="Estruture prompts profissionais para IA de forma guiada. Preencha os campos e obtenha um prompt robusto e editável.">
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+    @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+    :root {
+      --bg: #0b0d14;
+      --surface: #141722;
+      --surface-2: #1a1e2e;
+      --surface-3: #1f2437;
+      --border: #252a3a;
+      --border-focus: #3d4460;
+      --text: #e4e6ed;
+      --text-dim: #7d82a0;
+      --text-muted: #555a75;
+      --accent: #7c5cfc;
+      --accent-soft: rgba(124, 92, 252, 0.15);
+      --accent-glow: rgba(124, 92, 252, 0.25);
+      --success: #34d399;
+      --success-bg: rgba(52, 211, 153, 0.12);
+      --warning: #fbbf24;
+
+      --c-persona: #f472b6;
+      --c-diretiva: #60a5fa;
+      --c-contexto: #fbbf24;
+      --c-exemplos: #34d399;
+      --c-estilo: #a78bfa;
+      --c-formato: #fb923c;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ── Background ── */
+    .bg-grid {
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(124, 92, 252, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(124, 92, 252, 0.03) 1px, transparent 1px);
+      background-size: 60px 60px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .bg-glow {
+      position: fixed;
+      width: 700px;
+      height: 700px;
+      border-radius: 50%;
+      background: radial-gradient(circle, var(--accent-glow), transparent 70%);
+      top: -250px;
+      right: -250px;
+      pointer-events: none;
+      z-index: 0;
+      animation: float1 14s ease-in-out infinite alternate;
+    }
+
+    .bg-glow-2 {
+      position: fixed;
+      width: 500px;
+      height: 500px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(244, 114, 182, 0.07), transparent 70%);
+      bottom: -200px;
+      left: -150px;
+      pointer-events: none;
+      z-index: 0;
+      animation: float2 18s ease-in-out infinite alternate;
+    }
+
+    @keyframes float1 {
+      0% {
+        transform: translate(0, 0) scale(1)
+      }
+
+      100% {
+        transform: translate(-120px, 100px) scale(1.3)
+      }
+    }
+
+    @keyframes float2 {
+      0% {
+        transform: translate(0, 0) scale(1)
+      }
+
+      100% {
+        transform: translate(80px, -60px) scale(1.15)
+      }
+    }
+
+    /* ── App Layout ── */
+    .app {
+      position: relative;
+      z-index: 1;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      max-width: 1650px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 1.5rem 2rem 1rem;
+    }
+
+    /* ── Header ── */
+    header {
+      text-align: center;
+      margin-bottom: 1.5rem;
+    }
+
+    header .badge {
+      display: inline-block;
+      padding: 0.3rem 0.9rem;
+      border-radius: 50px;
+      font-size: 0.68rem;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid rgba(124, 92, 252, 0.25);
+      margin-bottom: 0.75rem;
+    }
+
+    header h1 {
+      font-size: clamp(1.6rem, 3.5vw, 2.5rem);
+      font-weight: 800;
+      line-height: 1.15;
+      background: linear-gradient(135deg, #e4e6ed 30%, var(--accent));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 0.5rem;
+    }
+
+    header p {
+      font-size: 0.92rem;
+      color: var(--text-dim);
+      max-width: 750px;
+      margin: 0 auto;
+      line-height: 1.65;
+    }
+
+    /* ── Split Layout ── */
+    .main-layout {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.5rem;
+      min-height: 0;
+    }
+
+    /* ── Panels ── */
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .panel::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+    }
+
+    .panel-editor::before {
+      background: linear-gradient(90deg, var(--c-persona), var(--c-diretiva), var(--c-contexto), var(--c-exemplos), var(--c-estilo), var(--c-formato));
+    }
+
+    .panel-preview::before {
+      background: linear-gradient(90deg, var(--accent), #34d399, var(--c-formato));
+    }
+
+    .panel-header {
+      padding: 0.85rem 1.25rem;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+    }
+
+    .panel-title {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.78rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-dim);
+    }
+
+    .panel-title .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      animation: pulse 2s ease-in-out infinite;
+    }
+
+    .panel-editor .dot {
+      background: var(--success);
+    }
+
+    .panel-preview .dot {
+      background: var(--accent);
+    }
+
+    @keyframes pulse {
+
+      0%,
+      100% {
+        opacity: 1
+      }
+
+      50% {
+        opacity: .35
+      }
+    }
+
+    /* ── Scroll area ── */
+    .scroll-area {
+      flex: 1;
+      overflow-y: auto;
+      padding: 1.25rem;
+    }
+
+    .scroll-area::-webkit-scrollbar {
+      width: 5px;
+    }
+
+    .scroll-area::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    .scroll-area::-webkit-scrollbar-thumb {
+      background: var(--border);
+      border-radius: 3px;
+    }
+
+    .scroll-area::-webkit-scrollbar-thumb:hover {
+      background: var(--border-focus);
+    }
+
+    /* ── Input Cards ── */
+    .input-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.1rem 1.25rem;
+      margin-bottom: 0.85rem;
+      position: relative;
+      overflow: hidden;
+      transition: all 0.3s ease;
+      opacity: 0;
+      transform: translateY(12px);
+      animation: slideIn 0.4s ease forwards;
+    }
+
+    .input-card:nth-child(1) {
+      animation-delay: 0s;
+    }
+
+    .input-card:nth-child(2) {
+      animation-delay: 0.06s;
+    }
+
+    .input-card:nth-child(3) {
+      animation-delay: 0.12s;
+    }
+
+    .input-card:nth-child(4) {
+      animation-delay: 0.18s;
+    }
+
+    .input-card:nth-child(5) {
+      animation-delay: 0.24s;
+    }
+
+    .input-card:nth-child(6) {
+      animation-delay: 0.30s;
+    }
+
+    @keyframes slideIn {
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .input-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 4px;
+      height: 100%;
+      opacity: 0.7;
+      transition: opacity 0.3s;
+    }
+
+    .input-card:hover {
+      border-color: var(--border-focus);
+    }
+
+    .input-card:hover::before {
+      opacity: 1;
+    }
+
+    .input-card:focus-within {
+      border-color: var(--border-focus);
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+    }
+
+    .input-card:focus-within::before {
+      opacity: 1;
+    }
+
+    .input-card[data-color="persona"]::before {
+      background: var(--c-persona);
+    }
+
+    .input-card[data-color="diretiva"]::before {
+      background: var(--c-diretiva);
+    }
+
+    .input-card[data-color="contexto"]::before {
+      background: var(--c-contexto);
+    }
+
+    .input-card[data-color="exemplos"]::before {
+      background: var(--c-exemplos);
+    }
+
+    .input-card[data-color="estilo"]::before {
+      background: var(--c-estilo);
+    }
+
+    .input-card[data-color="formato"]::before {
+      background: var(--c-formato);
+    }
+
+    .input-card-head {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      margin-bottom: 0.35rem;
+    }
+
+    .input-card-icon {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.95rem;
+      flex-shrink: 0;
+    }
+
+    .input-card[data-color="persona"] .input-card-icon {
+      background: rgba(244, 114, 182, 0.12);
+    }
+
+    .input-card[data-color="diretiva"] .input-card-icon {
+      background: rgba(96, 165, 250, 0.12);
+    }
+
+    .input-card[data-color="contexto"] .input-card-icon {
+      background: rgba(251, 191, 36, 0.12);
+    }
+
+    .input-card[data-color="exemplos"] .input-card-icon {
+      background: rgba(52, 211, 153, 0.12);
+    }
+
+    .input-card[data-color="estilo"] .input-card-icon {
+      background: rgba(167, 139, 250, 0.12);
+    }
+
+    .input-card[data-color="formato"] .input-card-icon {
+      background: rgba(251, 146, 60, 0.12);
+    }
+
+    .input-card-label {
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .input-card[data-color="persona"] .input-card-label {
+      color: var(--c-persona);
+    }
+
+    .input-card[data-color="diretiva"] .input-card-label {
+      color: var(--c-diretiva);
+    }
+
+    .input-card[data-color="contexto"] .input-card-label {
+      color: var(--c-contexto);
+    }
+
+    .input-card[data-color="exemplos"] .input-card-label {
+      color: var(--c-exemplos);
+    }
+
+    .input-card[data-color="estilo"] .input-card-label {
+      color: var(--c-estilo);
+    }
+
+    .input-card[data-color="formato"] .input-card-label {
+      color: var(--c-formato);
+    }
+
+    .input-card-desc {
+      font-size: 0.78rem;
+      color: var(--text-dim);
+      line-height: 1.5;
+      margin-bottom: 0.6rem;
+      padding-left: 0.1rem;
+    }
+
+    .input-card textarea {
+      width: 100%;
+      background: rgba(0, 0, 0, 0.3);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.65rem 0.75rem;
+      color: var(--text);
+      font-family: 'Inter', system-ui, sans-serif;
+      font-size: 0.82rem;
+      line-height: 1.55;
+      resize: vertical;
+      min-height: 42px;
+      transition: border-color 0.3s, box-shadow 0.3s;
+      outline: none;
+    }
+
+    .input-card textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+
+    .input-card textarea::placeholder {
+      color: var(--text-muted);
+      font-style: italic;
+    }
+
+    /* ── Chips / Toggle Buttons ── */
+    .chips-container {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+      margin-bottom: 0.6rem;
+    }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      padding: 0.3rem 0.7rem;
+      border-radius: 20px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      font-family: 'Inter', system-ui, sans-serif;
+      border: 1px solid var(--border);
+      background: rgba(0, 0, 0, 0.2);
+      color: var(--text-dim);
+      cursor: pointer;
+      transition: all 0.25s;
+      user-select: none;
+    }
+
+    .chip:hover {
+      border-color: var(--border-focus);
+      background: var(--surface-3);
+      color: var(--text);
+    }
+
+    .chip.selected {
+      border-color: var(--chip-color, var(--accent));
+      background: var(--chip-bg, var(--accent-soft));
+      color: var(--chip-color, var(--accent));
+      box-shadow: 0 0 8px var(--chip-glow, rgba(124, 92, 252, 0.15));
+    }
+
+    .chip-check {
+      font-size: 0.65rem;
+      opacity: 0;
+      transition: opacity 0.2s;
+      margin-right: -0.15rem;
+    }
+
+    .chip.selected .chip-check {
+      opacity: 1;
+    }
+
+    .chips-label {
+      font-size: 0.68rem;
+      color: var(--text-muted);
+      margin-bottom: 0.35rem;
+      font-weight: 500;
+      letter-spacing: 0.02em;
+    }
+
+    .input-card[data-color="estilo"] .chip {
+      --chip-color: var(--c-estilo);
+      --chip-bg: rgba(167, 139, 250, 0.12);
+      --chip-glow: rgba(167, 139, 250, 0.15);
+    }
+
+    .input-card[data-color="formato"] .chip {
+      --chip-color: var(--c-formato);
+      --chip-bg: rgba(251, 146, 60, 0.12);
+      --chip-glow: rgba(251, 146, 60, 0.15);
+    }
+
+    /* ── Generate Button ── */
+    .generate-section {
+      padding: 1rem 1.25rem 0.4rem;
+      flex-shrink: 0;
+    }
+
+    .btn-generate {
+      width: 100%;
+      padding: 0.8rem 1.2rem;
+      border-radius: 12px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      font-family: 'Inter', system-ui, sans-serif;
+      border: none;
+      cursor: pointer;
+      color: #fff;
+      background: linear-gradient(135deg, var(--accent), #9b7dff);
+      box-shadow: 0 4px 20px rgba(124, 92, 252, 0.3);
+      transition: all 0.3s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      letter-spacing: 0.02em;
+    }
+
+    .btn-generate:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 30px rgba(124, 92, 252, 0.45);
+    }
+
+    .btn-generate:active {
+      transform: translateY(0);
+    }
+
+    /* ── Preview ── */
+    .preview-content {
+      flex: 1;
+      overflow-y: auto;
+      padding: 1.25rem;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .preview-content::-webkit-scrollbar {
+      width: 5px;
+    }
+
+    .preview-content::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    .preview-content::-webkit-scrollbar-thumb {
+      background: var(--border);
+      border-radius: 3px;
+    }
+
+    .prompt-result {
+      width: 100%;
+      flex: 1;
+      background: rgba(0, 0, 0, 0.25);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.25rem;
+      color: var(--text);
+      font-family: 'JetBrains Mono', 'SF Mono', 'Consolas', monospace;
+      font-size: 0.82rem;
+      line-height: 1.8;
+      resize: none;
+      min-height: 300px;
+      outline: none;
+      transition: border-color 0.3s, box-shadow 0.3s;
+      white-space: pre-wrap;
+    }
+
+    .prompt-result:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+
+    .prompt-placeholder {
+      color: var(--text-muted);
+      font-style: italic;
+      font-family: 'Inter', system-ui, sans-serif;
+      font-size: 0.88rem;
+      text-align: center;
+      padding: 3rem 2rem;
+      line-height: 1.8;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .prompt-placeholder .arrow {
+      font-size: 2rem;
+      display: block;
+      margin-bottom: 0.75rem;
+      opacity: 0.4;
+    }
+
+    /* ── Counter ── */
+    .char-count {
+      text-align: right;
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      margin-top: 0.5rem;
+      padding-right: 0.25rem;
+    }
+
+    /* ── Buttons ── */
+    .panel-actions {
+      display: flex;
+      gap: 0.4rem;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.4rem 0.8rem;
+      border-radius: 8px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      font-family: 'Inter', system-ui, sans-serif;
+      border: 1px solid var(--border);
+      cursor: pointer;
+      transition: all 0.25s;
+      background: var(--surface-2);
+      color: var(--text-dim);
+    }
+
+    .btn:hover {
+      background: var(--surface-3);
+      color: var(--text);
+      border-color: var(--border-focus);
+      transform: translateY(-1px);
+    }
+
+    .btn-copy {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-color: rgba(124, 92, 252, 0.3);
+    }
+
+    .btn-copy:hover {
+      background: rgba(124, 92, 252, 0.25);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    .btn-copy.copied {
+      background: var(--success-bg);
+      color: var(--success);
+      border-color: rgba(52, 211, 153, 0.3);
+    }
+
+    .btn-clear {
+      background: rgba(251, 113, 133, 0.08);
+      color: #fb7185;
+      border-color: rgba(251, 113, 133, 0.2);
+    }
+
+    .btn-clear:hover {
+      background: rgba(251, 113, 133, 0.15);
+      border-color: rgba(251, 113, 133, 0.4);
+    }
+
+    .btn-icon {
+      font-size: 0.85rem;
+      line-height: 1;
+    }
+
+    /* ── Status bar ── */
+    .status-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.55rem 1.25rem;
+      border-top: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .status-indicator {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-size: 0.7rem;
+      color: var(--text-muted);
+    }
+
+    .status-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--text-muted);
+      transition: background 0.3s;
+    }
+
+    .status-dot.active {
+      background: var(--success);
+    }
+
+    .fields-filled {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    /* ── Footer ── */
+    footer {
+      position: relative;
+      z-index: 1;
+      text-align: center;
+      padding: 1rem 2rem;
+      color: var(--text-muted);
+      font-size: 0.75rem;
+      border-top: 1px solid var(--border);
+      background: rgba(11, 13, 20, 0.6);
+      backdrop-filter: blur(10px);
+    }
+
+    footer span {
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    /* ── Toast ── */
+    .toast {
+      position: fixed;
+      bottom: 2rem;
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 0.7rem 1.3rem;
+      border-radius: 12px;
+      font-size: 0.82rem;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      box-shadow: 0 15px 40px rgba(0, 0, 0, 0.4);
+      z-index: 100;
+      opacity: 0;
+      transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+      pointer-events: none;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* ── Responsive ── */
+    @media (max-width: 950px) {
+      .main-layout {
+        grid-template-columns: 1fr;
+        gap: 1rem;
+      }
+
+      .app {
+        padding: 1rem 0.75rem 0.5rem;
+      }
+
+      header {
+        margin-bottom: 1rem;
+      }
+
+      .panel {
+        max-height: 60vh;
+      }
+    }
+
+    @media (max-width: 500px) {
+      header h1 {
+        font-size: 1.4rem;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="bg-grid"></div>
+  <div class="bg-glow"></div>
+  <div class="bg-glow-2"></div>
+
+  <div class="app">
+    <header>
+      <div class="badge">Engenharia de Prompt</div>
+      <h1>Construtor de Prompts</h1>
+      <p>Preencha os campos à esquerda com palavras-chave simples. O sistema gera automaticamente um prompt robusto e
+        profissional à direita. Edite o resultado e copie para usar no seu LLM.</p>
+    </header>
+
+    <div class="main-layout">
+
+      <!-- ═════ Editor Panel ═════ -->
+      <div class="panel panel-editor">
+        <div class="panel-header">
+          <div class="panel-title"><span class="dot"></span> Preencha os Campos</div>
+          <div class="panel-actions">
+            <button class="btn btn-clear" onclick="clearAll()" title="Limpar todos os campos">
+              <span class="btn-icon">🗑️</span> Limpar
+            </button>
+          </div>
+        </div>
+
+        <div class="scroll-area" id="fieldsContainer"></div>
+
+        <div class="generate-section">
+          <button class="btn-generate" onclick="generatePrompt()" id="btnGenerate">
+            <span>⚡</span> Gerar Prompt
+          </button>
+        </div>
+
+        <div class="status-bar">
+          <div class="status-indicator">
+            <div class="status-dot" id="statusDot"></div>
+            <span id="statusText">Aguardando preenchimento...</span>
+          </div>
+          <div class="fields-filled" id="fieldsFilled">0 / 6 campos</div>
+        </div>
+      </div>
+
+      <!-- ═════ Preview Panel ═════ -->
+      <div class="panel panel-preview">
+        <div class="panel-header">
+          <div class="panel-title"><span class="dot"></span> Prompt Gerado</div>
+          <div class="panel-actions">
+            <button class="btn btn-copy" id="btnCopy" onclick="copyPrompt()"
+              title="Copiar prompt para a área de transferência">
+              <span class="btn-icon">📋</span> Copiar
+            </button>
+          </div>
+        </div>
+
+        <div class="preview-content">
+          <div id="previewPlaceholder" class="prompt-placeholder">
+            <span class="arrow">←</span>
+            Preencha os campos ao lado e clique em<br><strong>⚡ Gerar Prompt</strong> para criar o texto.
+          </div>
+          <textarea id="promptResult" class="prompt-result" style="display:none;"
+            placeholder="O prompt gerado aparecerá aqui. Você pode editá-lo antes de copiar."
+            spellcheck="false"></textarea>
+          <div class="char-count" id="charCount" style="display:none;"></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <footer>Criado por <span>André Rocha</span></footer>
+
+  <div class="toast" id="toast">
+    <span>✅</span> <span id="toastMsg">Ação concluída!</span>
+  </div>
+
+  <script>
+    // ──────────────────────────────────────────
+    // Field Definitions
+    // ──────────────────────────────────────────
+    const fields = [
+      {
+        id: 'persona',
+        icon: '🎭',
+        label: 'Persona / Role',
+        color: 'persona',
+        desc: 'Quem a IA deve ser? Defina a especialidade e o perfil do profissional que a IA irá assumir.',
+        placeholder: 'Ex: Especialista em Governança Pública e Direito Digital',
+        rows: 2
+      },
+      {
+        id: 'diretiva',
+        icon: '🎯',
+        label: 'Diretiva',
+        color: 'diretiva',
+        desc: 'O que exatamente ela deve escrever ou fazer? Descreva a tarefa principal e o objetivo.',
+        placeholder: 'Ex: Redigir uma minuta de Política de IA com 5 capítulos',
+        rows: 2
+      },
+      {
+        id: 'contexto',
+        icon: '📚',
+        label: 'Contexto',
+        color: 'contexto',
+        desc: 'Insira as especificidades e informações adicionais. Mencione normas, resoluções ou dados relevantes.',
+        placeholder: 'Ex: O documento deve estar em conformidade com as Resoluções 1/2017 e 27/2024 do TRE',
+        rows: 3
+      },
+      {
+        id: 'exemplos',
+        icon: '💡',
+        label: 'Exemplos / Parâmetros',
+        color: 'exemplos',
+        desc: 'Defina pontos inegociáveis, requisitos obrigatórios ou exemplos de referência para guiar a IA.',
+        placeholder: 'Ex: Deve incluir proteção de dados de eleitores, transparência algorítmica e governança de dados',
+        rows: 3
+      },
+      {
+        id: 'estilo',
+        icon: '✍️',
+        label: 'Estilo',
+        color: 'estilo',
+        desc: 'Qual o tom e a linguagem desejados? Selecione opções e/ou descreva.',
+        placeholder: 'Ex: Jurídico-administrativo, formal, porém acessível',
+        rows: 2,
+        chipsLabel: 'Selecione o tom desejado:',
+        chips: [
+          { value: 'Formal', label: 'Formal' },
+          { value: 'Técnico', label: 'Técnico' },
+          { value: 'Acessível', label: 'Acessível' },
+          { value: 'Jurídico', label: 'Jurídico' },
+          { value: 'Acadêmico', label: 'Acadêmico' },
+          { value: 'Didático', label: 'Didático' },
+          { value: 'Objetivo e direto', label: 'Objetivo' },
+          { value: 'Persuasivo', label: 'Persuasivo' }
+        ]
+      },
+      {
+        id: 'formato',
+        icon: '📐',
+        label: 'Formatação de Saída',
+        color: 'formato',
+        desc: 'Como você quer o resultado? Selecione formatos e/ou descreva.',
+        placeholder: 'Ex: Estrutura de artigos e parágrafos, padrão de redação oficial',
+        rows: 2,
+        chipsLabel: 'Selecione o(s) formato(s):',
+        chips: [
+          { value: 'Texto corrido', label: '📝 Texto' },
+          { value: 'Tabela', label: '📊 Tabela' },
+          { value: 'CSV', label: '📄 CSV' },
+          { value: 'JSON', label: '{ } JSON' },
+          { value: 'Lista com tópicos', label: '📋 Lista' },
+          { value: 'Artigos e parágrafos', label: '⚖️ Artigos' },
+          { value: 'Markdown', label: '📑 Markdown' },
+          { value: 'Apresentação em slides', label: '🖥️ Slides' }
+        ]
+      }
+    ];
+
+    // ──────────────────────────────────────────
+    // Build Input Cards
+    // ──────────────────────────────────────────
+    function buildFields() {
+      const container = document.getElementById('fieldsContainer');
+      container.innerHTML = '';
+
+      fields.forEach((f, i) => {
+        const card = document.createElement('div');
+        card.className = 'input-card';
+        card.dataset.color = f.color;
+        card.style.animationDelay = `${i * 0.06}s`;
+
+        let chipsHtml = '';
+        if (f.chips && f.chips.length > 0) {
+          const chipItems = f.chips.map(c =>
+            `<button type="button" class="chip" data-chip-field="${f.id}" data-chip-value="${c.value}" onclick="toggleChip(this)">
+            <span class="chip-check">✓</span>${c.label}
+          </button>`
+          ).join('');
+          chipsHtml = `
+          <div class="chips-label">${f.chipsLabel || 'Selecione:'}</div>
+          <div class="chips-container" id="chips-${f.id}">${chipItems}</div>`;
+        }
+
+        card.innerHTML = `
+        <div class="input-card-head">
+          <div class="input-card-icon">${f.icon}</div>
+          <div class="input-card-label">${f.label}</div>
+        </div>
+        <div class="input-card-desc">${f.desc}</div>
+        ${chipsHtml}
+        <textarea
+          id="field-${f.id}"
+          rows="${f.rows}"
+          placeholder="${f.placeholder}"
+          spellcheck="false"
+          data-field="${f.id}"
+        ></textarea>
+      `;
+
+        container.appendChild(card);
+
+        card.querySelector('textarea').addEventListener('input', updateStatus);
+      });
+    }
+
+    // ──────────────────────────────────────────
+    // Chip Toggle
+    // ──────────────────────────────────────────
+    function toggleChip(el) {
+      el.classList.toggle('selected');
+      updateStatus();
+    }
+
+    function getSelectedChips(fieldId) {
+      const chips = document.querySelectorAll(`.chip[data-chip-field="${fieldId}"].selected`);
+      return Array.from(chips).map(c => c.dataset.chipValue);
+    }
+
+    // ──────────────────────────────────────────
+    // Update Status Bar
+    // ──────────────────────────────────────────
+    function updateStatus() {
+      const filled = fields.filter(f => {
+        const el = document.getElementById(`field-${f.id}`);
+        const hasText = el && el.value.trim().length > 0;
+        const hasChips = f.chips ? getSelectedChips(f.id).length > 0 : false;
+        return hasText || hasChips;
+      }).length;
+
+      document.getElementById('fieldsFilled').textContent = `${filled} / ${fields.length} campos`;
+
+      const dot = document.getElementById('statusDot');
+      const text = document.getElementById('statusText');
+
+      if (filled === 0) {
+        dot.className = 'status-dot';
+        text.textContent = 'Aguardando preenchimento...';
+      } else if (filled < fields.length) {
+        dot.className = 'status-dot active';
+        text.textContent = 'Preenchendo campos...';
+      } else {
+        dot.className = 'status-dot active';
+        text.textContent = 'Todos os campos preenchidos ✓';
+      }
+    }
+
+    // ──────────────────────────────────────────
+    // Section Label Map
+    // ──────────────────────────────────────────
+    const sectionLabels = {
+      persona: 'PERSONA',
+      diretiva: 'DIRETIVA',
+      contexto: 'CONTEXTO',
+      exemplos: 'EXEMPLOS / PARÂMETROS',
+      estilo: 'ESTILO',
+      formato: 'FORMATO DE SAÍDA'
+    };
+
+    // ──────────────────────────────────────────
+    // Prompt Enrichment Engine
+    // ──────────────────────────────────────────
+    function enrichPersona(raw) {
+      if (!raw) return '';
+      const r = raw.trim();
+      if (r.toLowerCase().startsWith('você é') || r.toLowerCase().startsWith('voce é') || r.toLowerCase().startsWith('atue como')) {
+        return `${sectionLabels.persona}:\n${r}`;
+      }
+      return `${sectionLabels.persona}:\nVocê é um(a) ${r} com ampla experiência e conhecimento aprofundado na área. Sua abordagem é analítica, metódica e baseada em evidências. Forneça respostas fundamentadas em boas práticas, normas e referências técnicas reconhecidas.`;
+    }
+
+    function enrichDiretiva(raw) {
+      if (!raw) return '';
+      const r = raw.trim();
+      if (r.length > 120) return `${sectionLabels.diretiva}:\n${r}`;
+      return `${sectionLabels.diretiva}:\nSua tarefa é: ${r}. Seja abrangente e detalhista na execução. Certifique-se de que o resultado final seja completo, coerente e pronto para uso profissional, sem necessidade de grandes ajustes posteriores.`;
+    }
+
+    function enrichContexto(raw) {
+      if (!raw) return '';
+      const r = raw.trim();
+      if (r.length > 150) return `${sectionLabels.contexto}:\n${r}`;
+      return `${sectionLabels.contexto}:\n${r}\n\nLeve em consideração todas as normas, regulamentos e diretrizes mencionadas acima. Caso existam conflitos entre normas, priorize a de hierarquia superior ou a mais recente.`;
+    }
+
+    function enrichExemplos(raw) {
+      if (!raw) return '';
+      const r = raw.trim();
+      return `${sectionLabels.exemplos}:\nOs seguintes pontos são inegociáveis e devem estar presentes no resultado:\n${r}\n\nCertifique-se de que cada um desses elementos esteja devidamente contemplado e fundamentado.`;
+    }
+
+    function enrichEstilo(raw, chips) {
+      const selectedChips = chips || getSelectedChips('estilo');
+      const r = (raw || '').trim();
+
+      if (!r && selectedChips.length === 0) return '';
+
+      let parts = [];
+
+      if (selectedChips.length > 0) {
+        const chipText = selectedChips.join(', ').toLowerCase();
+        parts.push(`Adote um tom ${chipText}.`);
+      }
+
+      if (r) {
+        parts.push(r);
+      }
+
+      parts.push('A linguagem deve ser precisa, clara e adequada ao público-alvo institucional. Evite jargões desnecessários, mas mantenha a terminologia técnica quando apropriada.');
+
+      return `${sectionLabels.estilo}:\n${parts.join(' ')}`;
+    }
+
+    function enrichFormato(raw, chips) {
+      const selectedChips = chips || getSelectedChips('formato');
+      const r = (raw || '').trim();
+
+      if (!r && selectedChips.length === 0) return '';
+
+      let parts = [];
+
+      if (selectedChips.length > 0) {
+        const formatList = selectedChips.join(', ').toLowerCase();
+        if (selectedChips.length === 1) {
+          parts.push(`Apresente o resultado no formato: ${formatList}.`);
+        } else {
+          parts.push(`Apresente o resultado utilizando os seguintes formatos: ${formatList}.`);
+        }
+      }
+
+      if (r) {
+        parts.push(r);
+      }
+
+      parts.push('Utilize seções claras e, quando aplicável, numeração para facilitar a leitura e compreensão. O documento deve seguir uma estrutura lógica e progressiva.');
+
+      return `${sectionLabels.formato}:\n${parts.join(' ')}`;
+    }
+
+    const enrichers = {
+      persona: enrichPersona,
+      diretiva: enrichDiretiva,
+      contexto: enrichContexto,
+      exemplos: enrichExemplos,
+      estilo: enrichEstilo,
+      formato: enrichFormato
+    };
+
+    // ──────────────────────────────────────────
+    // Generate Prompt
+    // ──────────────────────────────────────────
+    function generatePrompt() {
+      const parts = [];
+
+      fields.forEach(f => {
+        const el = document.getElementById(`field-${f.id}`);
+        const val = el ? el.value.trim() : '';
+        const chips = f.chips ? getSelectedChips(f.id) : [];
+
+        // Skip if nothing filled (no text and no chips)
+        if (!val && chips.length === 0) return;
+
+        const enriched = enrichers[f.id](val, chips);
+        if (enriched) parts.push(enriched);
+      });
+
+      if (parts.length === 0) {
+        showToast('⚠️ Preencha ao menos um campo para gerar o prompt.');
+        return;
+      }
+
+      const result = parts.join('\n\n');
+
+      const placeholder = document.getElementById('previewPlaceholder');
+      const textarea = document.getElementById('promptResult');
+      const charCount = document.getElementById('charCount');
+
+      placeholder.style.display = 'none';
+      textarea.style.display = 'block';
+      charCount.style.display = 'block';
+
+      textarea.value = result;
+      updateCharCount();
+
+      // Animate button
+      const btn = document.getElementById('btnGenerate');
+      btn.innerHTML = '<span>✅</span> Prompt Gerado!';
+      btn.style.background = 'linear-gradient(135deg, #34d399, #059669)';
+      setTimeout(() => {
+        btn.innerHTML = '<span>⚡</span> Gerar Prompt';
+        btn.style.background = '';
+      }, 1800);
+
+      showToast('Prompt gerado! Edite se necessário e copie.');
+
+      // Scroll to top of preview
+      textarea.scrollTop = 0;
+    }
+
+    // ──────────────────────────────────────────
+    // Character / Word Counter
+    // ──────────────────────────────────────────
+    function updateCharCount() {
+      const textarea = document.getElementById('promptResult');
+      const counter = document.getElementById('charCount');
+      const text = textarea.value;
+      const chars = text.length;
+      const words = text.trim() ? text.trim().split(/\s+/).length : 0;
+      counter.textContent = `${chars} caracteres · ${words} palavras`;
+    }
+
+    document.getElementById('promptResult').addEventListener('input', updateCharCount);
+
+    // ──────────────────────────────────────────
+    // Copy Prompt
+    // ──────────────────────────────────────────
+    function copyPrompt() {
+      const textarea = document.getElementById('promptResult');
+      if (!textarea.value.trim()) {
+        showToast('⚠️ Nenhum prompt para copiar. Gere um primeiro.');
+        return;
+      }
+
+      navigator.clipboard.writeText(textarea.value).then(() => {
+        const btn = document.getElementById('btnCopy');
+        btn.classList.add('copied');
+        btn.innerHTML = '<span class="btn-icon">✅</span> Copiado!';
+        showToast('Prompt copiado para a área de transferência!');
+        setTimeout(() => {
+          btn.classList.remove('copied');
+          btn.innerHTML = '<span class="btn-icon">📋</span> Copiar';
+        }, 2500);
+      }).catch(() => {
+        // Fallback
+        const tmp = document.createElement('textarea');
+        tmp.value = textarea.value;
+        tmp.style.cssText = 'position:fixed;opacity:0';
+        document.body.appendChild(tmp);
+        tmp.select();
+        document.execCommand('copy');
+        document.body.removeChild(tmp);
+        showToast('Prompt copiado!');
+      });
+    }
+
+    // ──────────────────────────────────────────
+    // Clear All
+    // ──────────────────────────────────────────
+    function clearAll() {
+      fields.forEach(f => {
+        const el = document.getElementById(`field-${f.id}`);
+        if (el) el.value = '';
+      });
+
+      // Deselect all chips
+      document.querySelectorAll('.chip.selected').forEach(c => c.classList.remove('selected'));
+
+      document.getElementById('previewPlaceholder').style.display = '';
+      document.getElementById('promptResult').style.display = 'none';
+      document.getElementById('promptResult').value = '';
+      document.getElementById('charCount').style.display = 'none';
+
+      updateStatus();
+      showToast('Campos limpos!');
+    }
+
+    // ──────────────────────────────────────────
+    // Toast
+    // ──────────────────────────────────────────
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toastMsg').textContent = msg;
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 2800);
+    }
+
+    // ──────────────────────────────────────────
+    // Init
+    // ──────────────────────────────────────────
+    buildFields();
+    updateStatus();
+  </script>
+
+</body>
+
+</html>
